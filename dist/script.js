@@ -1,0 +1,72 @@
+'use strict';
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if ('IntersectionObserver' in window && !prefersReducedMotion) {
+  document.documentElement.classList.add('js-motion');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) { entry.target.classList.add('visible'); observer.unobserve(entry.target); }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+}
+document.querySelectorAll('.note').forEach(note => note.addEventListener('click', () => {
+  const expanded = note.getAttribute('aria-expanded') === 'true';
+  note.setAttribute('aria-expanded', String(!expanded));
+  note.querySelector('.note-hint').textContent = expanded ? 'tap for a little more love +' : 'a little love, just for you −';
+}));
+const letterDialog = document.querySelector('#letter-dialog');
+document.querySelector('#open-letter').addEventListener('click', () => letterDialog.showModal());
+document.querySelectorAll('dialog').forEach(dialog => {
+  dialog.querySelector('.close-dialog').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => {
+    const bounds = dialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+  });
+});
+const photos = [...document.querySelectorAll('[data-photo]')];
+const photoDialog = document.querySelector('#photo-dialog');
+let photoIndex = 0;
+function displayPhoto(index) {
+  photoIndex = (index + photos.length) % photos.length;
+  const photo = photos[photoIndex];
+  document.querySelector('#expanded-photo').src = photo.dataset.photo;
+  document.querySelector('#expanded-photo').alt = photo.querySelector('img').alt;
+  document.querySelector('#photo-caption').textContent = photo.dataset.caption;
+  document.querySelector('#photo-position').textContent = `${photoIndex + 1} / ${photos.length}`;
+}
+photos.forEach((photo, index) => photo.addEventListener('click', () => { displayPhoto(index); photoDialog.showModal(); }));
+document.querySelector('#previous-photo').addEventListener('click', () => displayPhoto(photoIndex - 1));
+document.querySelector('#next-photo').addEventListener('click', () => displayPhoto(photoIndex + 1));
+photoDialog.addEventListener('keydown', event => {
+  if (event.key === 'ArrowLeft') { event.preventDefault(); displayPhoto(photoIndex - 1); }
+  if (event.key === 'ArrowRight') { event.preventDefault(); displayPhoto(photoIndex + 1); }
+});
+let kisses = 0;
+const kissMessages = ['One for your forehead. One for each cheek. And a few extra, just because. ♡', 'A few more? For you, always. ♡', 'Okay, now I’m definitely smiling at my own screen. ♡', 'There’s no running out of love for you, Vicky. ♡'];
+document.querySelector('#kiss-button').addEventListener('click', () => {
+  document.querySelector('#kiss-message').textContent = kissMessages[kisses++ % kissMessages.length];
+  if (prefersReducedMotion || document.querySelectorAll('.love-particle').length > 40) return;
+  for (let i = 0; i < 22; i++) {
+    const heart = document.createElement('span');
+    heart.className = 'love-particle';
+    heart.setAttribute('aria-hidden', 'true');
+    heart.textContent = ['♡', '♥', '💋', '❤'][i % 4];
+    heart.style.left = `${Math.random() * 95}%`;
+    heart.style.color = ['#902e46', '#c46a86', '#df93a8'][i % 3];
+    heart.style.fontSize = `${20 + Math.random() * 25}px`;
+    heart.style.animationDelay = `${Math.random() * 0.55}s`;
+    heart.style.setProperty('--drift', `${(Math.random() - .5) * 180}px`);
+    heart.style.setProperty('--turn', `${(Math.random() - .5) * 120}deg`);
+    heart.addEventListener('animationend', () => heart.remove(), { once: true });
+    document.body.appendChild(heart);
+  }
+});
+let ticking = false;
+function updateProgress() {
+  const height = document.documentElement.scrollHeight - window.innerHeight;
+  document.querySelector('.reading-progress').style.width = `${height > 0 ? window.scrollY / height * 100 : 0}%`;
+  ticking = false;
+}
+window.addEventListener('scroll', () => { if (!ticking) { requestAnimationFrame(updateProgress); ticking = true; } }, { passive: true });
+window.addEventListener('resize', updateProgress);
+updateProgress();
