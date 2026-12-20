@@ -1,5 +1,23 @@
 'use strict';
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!prefersReducedMotion) {
+  const flowers = ['✿', '❀', '🌸'];
+  const addFlower = () => {
+    if (document.querySelectorAll('.falling-flower').length >= 9) return;
+    const flower = document.createElement('span');
+    flower.className = 'falling-flower';
+    flower.setAttribute('aria-hidden', 'true');
+    flower.textContent = flowers[Math.floor(Math.random() * flowers.length)];
+    flower.style.left = `${Math.random() * 100}%`;
+    flower.style.fontSize = `${14 + Math.random() * 12}px`;
+    flower.style.setProperty('--fall-duration', `${12 + Math.random() * 8}s`);
+    flower.style.setProperty('--fall-drift', `${(Math.random() - 0.5) * 140}px`);
+    document.body.appendChild(flower);
+    flower.addEventListener('animationend', () => flower.remove(), { once: true });
+  };
+  addFlower();
+  window.setInterval(addFlower, 2200);
+}
 if ('IntersectionObserver' in window && !prefersReducedMotion) {
   document.documentElement.classList.add('js-motion');
   const observer = new IntersectionObserver(entries => {
