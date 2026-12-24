@@ -32,6 +32,58 @@ document.querySelectorAll('.note').forEach(note => note.addEventListener('click'
   note.setAttribute('aria-expanded', String(!expanded));
   note.querySelector('.note-hint').textContent = expanded ? 'tap for a little more love +' : 'a little love, just for you −';
 }));
+const gardenNote = document.querySelector('#garden-note');
+const flowerBouquet = document.querySelector('#flower-bouquet');
+const bouquetHeads = document.querySelector('#bouquet-heads');
+const collectFlowerButton = document.querySelector('#collect-flower');
+let selectedFlower = null;
+document.querySelectorAll('.garden-flower').forEach(flower => flower.addEventListener('click', () => {
+  if (flower.classList.contains('picked')) return;
+  selectedFlower = flower;
+  gardenNote.textContent = flower.dataset.note;
+  document.querySelectorAll('.garden-flower').forEach(item => item.classList.toggle('selected', item === flower));
+  collectFlowerButton.hidden = false;
+  collectFlowerButton.innerHTML = `Collect ${flower.querySelector('.flower-name').textContent} <span aria-hidden="true">✿</span>`;
+}));
+collectFlowerButton.addEventListener('click', () => {
+  if (!selectedFlower) return;
+  const flower = selectedFlower;
+  flower.classList.add('picked');
+  flower.classList.remove('selected');
+  flower.setAttribute('aria-pressed', 'true');
+  flower.setAttribute('aria-label', `Picked ${flower.querySelector('.flower-name').textContent}`);
+  flowerBouquet.querySelector('.bouquet-empty')?.remove();
+  const flowerType = [...flower.classList].find(name => name.startsWith('flower-'));
+  const blossom = document.createElement('span');
+  blossom.className = `bouquet-flower ${flowerType}`;
+  blossom.textContent = '✿';
+  blossom.setAttribute('aria-hidden', 'true');
+  bouquetHeads.appendChild(blossom);
+  const source = flower.querySelector('.bloom').getBoundingClientRect();
+  const target = flowerBouquet.querySelector('.bouquet-paper').getBoundingClientRect();
+  const flight = document.createElement('span');
+  flight.className = `flower-flight ${flowerType}`;
+  flight.textContent = '✿';
+  flight.setAttribute('aria-hidden', 'true');
+  flight.style.left = `${source.left + source.width / 2}px`;
+  flight.style.top = `${source.top + source.height / 2}px`;
+  document.body.appendChild(flight);
+  const endX = target.left + target.width / 2 - source.left - source.width / 2;
+  const endY = target.top + target.height / 2 - source.top - source.height / 2;
+  if (prefersReducedMotion) {
+    flight.remove();
+  } else {
+    const animation = flight.animate([
+      { transform: 'translate(-50%, -50%) scale(1.15) rotate(-15deg)', opacity: 1 },
+      { transform: `translate(calc(-50% + ${endX}px), calc(-50% + ${endY}px)) scale(.5) rotate(25deg)`, opacity: .2 }
+    ], { duration: 700, easing: 'cubic-bezier(.2,.75,.25,1)' });
+    animation.finished.finally(() => flight.remove());
+  }
+  flowerBouquet.setAttribute('aria-label', `Bouquet with ${flowerBouquet.querySelectorAll('.bouquet-flower').length} flowers`);
+  gardenNote.textContent = `${flower.querySelector('.flower-name').textContent} added to your bouquet ♡`;
+  selectedFlower = null;
+  collectFlowerButton.hidden = true;
+});
 const letterDialog = document.querySelector('#letter-dialog');
 document.querySelector('#open-letter').addEventListener('click', () => letterDialog.showModal());
 document.querySelectorAll('dialog').forEach(dialog => {
